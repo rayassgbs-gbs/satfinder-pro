@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
+  <title>SatFinder Pro — لاقط إشارة الأقمار الصناعية</title>
+  <meta name="description" content="تطبيق ويب تقدمي (PWA) متوافق مع جميع هواتف Android وiOS لتوجيه صحن الاستقبال وحساب زوايا الأقمار الصناعية (Nilesat, Astra, Hotbird) والعمل بدون إنترنت." />
+  <meta name="theme-color" content="#0b1220" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SatFinder" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <img src="./icons/icon-192.png" alt="SatFinder Pro" />
+        </div>
+        <div class="brand-text">
+          <h1>SatFinder Pro</h1>
+          <div class="brand-sub">
+            <span id="headerStatusDot" class="status-dot"></span>
+            <span id="headerStatusText">جاهز — وضع المحاكاة</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="audioToggleBtn" type="button" class="btn btn-icon" title="تشغيل/إيقاف صفير الإشارة" aria-label="تشغيل أو إيقاف صفير الإشارة">
+          <svg id="audioIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button id="wakeLockBtn" type="button" class="btn btn-icon" title="إبقاء الشاشة مضاءة" aria-label="إبقاء الشاشة مضاءة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2" />
+            <path d="M12 18h.01" />
+          </svg>
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" title="وضع الشمس النهاري / الوضع الليلي" aria-label="تبديل السمة">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Install App Banner (shown automatically on Android & iOS Safari when not installed) -->
+    <div id="installBanner" class="install-banner hidden">
+      <span id="installText">ثبّت التطبيق على هاتفك ليعمل بملء الشاشة وبدون إنترنت.</span>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button id="installBtn" type="button" class="btn btn-primary btn-sm">تثبيت</button>
+        <button id="installDismissBtn" type="button" class="btn btn-sm" aria-label="إخفاء">✕</button>
+      </div>
+    </div>
+
+    <!-- Satellite & Location Selector -->
+    <section class="card" aria-label="اختيار القمر والموقع">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="satSelect">القمر الصناعي</label>
+          <select id="satSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="tpSelect">تردد الفحص (TP)</label>
+          <select id="tpSelect" class="mono"></select>
+        </div>
+
+        <div class="field">
+          <label for="citySelect">الموقع الجغرافي</label>
+          <select id="citySelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="latInput">الإحداثيات (خط العرض / الطول)</label>
+          <div class="coords-row">
+            <input id="latInput" type="number" step="0.01" min="-89" max="89" class="mono" aria-label="خط العرض" />
+            <input id="lonInput" type="number" step="0.01" min="-180" max="180" class="mono" aria-label="خط الطول" />
+            <button id="gpsBtn" type="button" class="btn btn-icon" title="تحديد موقعي عبر GPS" aria-label="تحديد موقعي عبر GPS">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                <circle cx="12" cy="12" r="7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Target Angles KPIs -->
+    <section class="kpi-grid" aria-label="الزوايا المطلوبة">
+      <div class="kpi-card">
+        <span class="kpi-label">زاوية السمت (Azimuth)</span>
+        <div class="kpi-value-row">
+          <span id="targetAz" class="kpi-value">196.5°</span>
+          <span id="azCardinal" class="kpi-meta">جنوب غرب</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">زاوية الارتفاع (Elevation)</span>
+        <div class="kpi-value-row">
+          <span id="targetEl" class="kpi-value">46.1°</span>
+          <span class="kpi-meta">فوق الأفق</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">ميل اللاقط (LNB Skew)</span>
+        <div class="kpi-value-row">
+          <span id="targetSkew" class="kpi-value">+13.2°</span>
+          <span id="skewDir" class="kpi-meta">مع العقارب</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">حالة القفل (LOCK)</span>
+        <div class="kpi-value-row">
+          <span id="lockPill" class="lock-pill">
+            <span class="pulse"></span>
+            <span id="lockText">غير مقفول</span>
+          </span>
+          <span id="snrDb" class="kpi-meta mono">0.0 dB</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation (fixed bottom bar on phones, sticky top bar on desktop) -->
+    <nav class="bottom-nav" aria-label="أقسام التطبيق">
+      <button type="button" class="nav-item active" data-tab="align">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+        <span>البوصلة</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="ar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        <span>كاميرا AR</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="meter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        <span>الإشارة</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="receiver">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="14" width="20" height="7" rx="2" />
+          <path d="M6 18h.01M10 18h.01M12 14V7M8.5 10.5a5 5 0 0 1 7 0M5.5 7.5a9 9 0 0 1 13 0" />
+        </svg>
+        <span>الرسيفر</span>
+      </button>
+    </nav>
+
+    <!-- Live Signal Strength & Quality Banner -->
+    <section id="signalBanner" class="card signal-card">
+      <div class="bars-grid">
+        <div>
+          <div class="bar-header">
+            <span>قوة الإشارة (Strength / AGC)</span>
+            <strong id="strengthPct" class="mono">0%</strong>
+          </div>
+          <div class="bar-track">
+            <div id="strengthBar" class="bar-fill"></div>
+          </div>
+        </div>
+        <div>
+          <div class="bar-header">
+            <span>جودة الإشارة (Quality / SNR)</span>
+            <strong id="qualityPct" class="mono">0%</strong>
+          </div>
+          <div class="bar-track">
+            <div id="qualityBar" class="bar-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="signal-footer">
+        <span id="alignHint">وجّه الصحن نحو الهدف أو فعّل مستشعرات الهاتف للقياس الفعلي.</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="sensorBtn" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;">
+              <circle cx="12" cy="12" r="10" />
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+            <span id="sensorBtnLabel">تفعيل الحساسات</span>
+          </button>
+          <button id="snapTargetBtn" type="button" class="btn btn-sm">محاذاة للهدف</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Compass, Elevation & LNB Skew -->
+    <main id="tab-align" class="tab-panel">
+      <div class="align-grid">
+        <!-- Compass Card -->
+        <article class="card">
+          <div class="card-head">
+            <h2>البوصلة الأفقية (Azimuth)</h2>
+            <span id="azDeltaBadge" class="delta-badge">فرق: 0.0°</span>
+          </div>
+          <div class="compass-wrap">
+            <svg id="compassSvg" viewBox="0 0 280 280" role="img" aria-label="بوصلة توجيه الصحن"></svg>
+          </div>
+          <div class="slider-block">
+            <div class="slider-head">
+              <label for="simAzSlider">الاتجاه الحالي (يدوي / بوصلة الهاتف)</label>
+              <strong id="simAzVal" class="mono">185.0°</strong>
+            </div>
+            <input id="simAzSlider" type="range" min="0" max="359.5" step="0.5" value="185" />
+            <div class="compass-scale">
+              <span>شمال 0°</span>
+              <span>شرق 90°</span>
+              <span>جنوب 180°</span>
+              <span>غرب 270°</span>
+            </div>
+          </div>
+          <div class="sensor-strip">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; color:var(--text-muted); cursor:pointer;">
+              <input id="declinationToggle" type="checkbox" checked />
+              تصحيح الانحراف المغناطيسي (<span id="declinationVal" class="mono">+2.1°</span>)
+            </label>
+          </div>
+        </article>
+
+        <!-- Elevation & LNB -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <article class="card">
+            <div class="card-head">
+              <h2>زاوية الارتفاع (Elevation)</h2>
+              <span id="elDeltaBadge" class="delta-badge">فرق: 0.0°</span>
+            </div>
+            <svg id="elevationSvg" class="elev-svg" viewBox="0 0 320 155" role="img" aria-label="مخطط زاوية الارتفاع"></svg>
+            <div class="slider-block">
+              <div class="slider-head">
+                <label for="simElSlider">ارتفاع الصحن الحالي</label>
+                <strong id="simElVal" class="mono">40.0°</strong>
+              </div>
+              <input id="simElSlider" type="range" min="0" max="88" step="0.5" value="40" />
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>تدوير عدسة اللاقط (LNB Skew)</h2>
+              <span id="skewDeltaBadge" class="delta-badge">فرق: 0.0°</span>
+            </div>
+            <div class="lnb-row">
+              <svg id="lnbSvg" class="lnb-svg" viewBox="0 0 150 150" role="img" aria-label="مخطط تدوير اللاقط"></svg>
+              <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
+                <p style="margin:0; font-size:0.76rem; color:var(--text-muted); line-height:1.5;">
+                  قف <strong>أمام الصحن</strong> مواجهاً للعدسة (LNB) وأدرها حتى ينطبق الذراع الملوّن على الخط الأخضر المتقطع.
+                </p>
+                <div class="slider-block">
+                  <div class="slider-head">
+                    <label for="simSkewSlider">ميل اللاقط الحالي</label>
+                    <strong id="simSkewVal" class="mono">0.0°</strong>
+                  </div>
+                  <input id="simSkewSlider" type="range" min="-60" max="60" step="0.5" value="0" />
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: Camera AR Sky View -->
+    <section id="tab-ar" class="tab-panel hidden">
+      <article class="card">
+        <div class="card-head">
+          <h2>البحث عبر الكاميرا (الواقع المعزز AR)</h2>
+          <button id="arToggleBtn" type="button" class="btn btn-primary btn-sm">تشغيل الكاميرا</button>
+        </div>
+        <div class="ar-viewport" id="arViewport">
+          <video id="arVideo" class="ar-video hidden" autoplay playsinline muted></video>
+          <div id="arOverlay" class="ar-overlay hidden">
+            <div class="ar-reticle"></div>
+            <div id="arTarget" class="ar-target" style="left:50%; top:38%;">
+              <span id="arTargetSat">7.0°W</span>
+              <span id="arTargetEl" class="mono">46°</span>
+            </div>
+            <div class="ar-hud-bar">
+              <span id="arHudAz">AZ: 185° / 196°</span>
+              <span id="arHudEl">EL: 40° / 46°</span>
+            </div>
+          </div>
+          <div id="arPlaceholder" class="ar-placeholder">
+            <strong style="font-size:0.95rem;">وجّه كاميرا هاتفك نحو السماء</strong>
+            <p>تظهر علامة القمر الصناعي فوق صورة الكاميرا الحية لتسهيل التأكد من خلو الاتجاه من الأشجار والمباني.</p>
+            <button id="arStartBtn" type="button" class="btn btn-primary">تفعيل الكاميرا والحساسات</button>
+          </div>
+        </div>
+        <div class="info-note" style="margin-top:10px;">
+          <strong>ملاحظة لهواتف Android وiOS:</strong> يتطلب تشغيل الكاميرا والبوصلة فتح التطبيق عبر رابط آمن (<strong>HTTPS</strong>) ومنح إذن الكاميرا والحساسات عند الطلب. في حال عدم توفر الكاميرا يمكنك تحريك منزلقات المحاكاة في تبويب البوصلة لمشاهدة حركة المؤشر.
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: Live Signal Meter & Transponders -->
+    <section id="tab-meter" class="tab-panel hidden">
+      <article class="card">
+        <div class="card-head">
+          <h2>رسم بياني لاستقرار الإشارة (SNR)</h2>
+          <div style="display:flex; gap:6px; font-size:0.74rem;" class="mono">
+            <span class="delta-badge">BER: <span id="berVal">1.0e-1</span></span>
+            <span class="delta-badge">MER: <span id="merVal">0.0 dB</span></span>
+          </div>
+        </div>
+        <canvas id="signalChart" class="signal-canvas"></canvas>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>ترددات الفحص (Transponders)</h2>
+          <span id="tpSatTitle" class="kpi-meta"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="tp-table">
+            <thead>
+              <tr>
+                <th>التردد</th>
+                <th>الاستقطاب</th>
+                <th>الترميز</th>
+                <th>المعيار / FEC</th>
+                <th>ملاحظة</th>
+                <th>اختيار</th>
+              </tr>
+            </thead>
+            <tbody id="tpTableBody"></tbody>
+          </table>
+        </div>
+
+        <form id="addTpForm" class="add-tp-form">
+          <input id="customFreq" type="number" min="10700" max="12750" placeholder="التردد 11938" required class="mono" />
+          <select id="customPol">
+            <option value="V">عمودي (V)</option>
+            <option value="H">أفقي (H)</option>
+          </select>
+          <input id="customSr" type="number" min="1000" max="45000" placeholder="الترميز 27500" required class="mono" />
+          <select id="customFec" class="mono">
+            <option value="2/3">2/3</option>
+            <option value="3/4" selected>3/4</option>
+            <option value="5/6">5/6</option>
+            <option value="8/9">8/9</option>
+          </select>
+          <input id="customNote" type="text" placeholder="اسم الباقة / القناة" />
+          <button type="submit" class="btn btn-primary btn-sm">إضافة</button>
+        </form>
+      </article>
+    </section>
+
+    <!-- TAB 4: Receiver Connection & Phone Compatibility -->
+    <section id="tab-receiver" class="tab-panel hidden">
+      <div class="receiver-grid">
+        <article class="card">
+          <div class="card-head">
+            <h2>ربط جهاز الرسيفر</h2>
+            <span id="rxModePill" class="badge badge-warn">محاكاة</span>
+          </div>
+          <div class="conn-list" id="connList">
+            <button type="button" class="conn-option selected" data-conn="enigma2">
+              <div class="conn-option-top">
+                <span>1. Enigma2 / OpenWebif (Wi-Fi)</span>
+                <span class="badge badge-ok">API حي</span>
+              </div>
+              <p>أجهزة Dreambox وVu+ وZgemma — يقرأ SNR وAGC وBER عبر الشبكة المحلية.</p>
+            </button>
+            <button type="button" class="conn-option" data-conn="ble">
+              <div class="conn-option-top">
+                <span>2. جهاز Bluetooth SatFinder</span>
+                <span class="badge badge-warn">Android Chrome</span>
+              </div>
+              <p>قراءة الإشارة عبر Web Bluetooth لأجهزة القياس الداعمة لـ BLE.</p>
+            </button>
+            <button type="button" class="conn-option" data-conn="gx">
+              <div class="conn-option-top">
+                <span>3. أجهزة StarSat / Geant / Iris (GX / Sunplus)</span>
+                <span class="badge badge-warn">تطبيق محلي</span>
+              </div>
+              <p>تستخدم بروتوكول TCP/G-MScreen على نفس شبكة الواي فاي المنزلية.</p>
+            </button>
+            <button type="button" class="conn-option" data-conn="compass">
+              <div class="conn-option-top">
+                <span>4. وضع البوصلة والمحاذاة فقط</span>
+                <span class="badge badge-ok">جميع الهواتف</span>
+              </div>
+              <p>يعمل بـ GPS والبوصلة والجيروسكوب والكاميرا بدون أي جهاز خارجي.</p>
+            </button>
+          </div>
+        </article>
+
+        <article class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="card-head" style="margin-bottom:0;">
+            <h2>إعدادات الاتصال</h2>
+          </div>
+
+          <div id="enigma2Config" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+              <div class="field">
+                <label for="rxIp">عنوان IP للرسيفر</label>
+                <input id="rxIp" type="text" value="192.168.1.45" dir="ltr" class="mono" style="text-align:left;" />
+              </div>
+              <div class="field">
+                <label for="rxPort">المنفذ</label>
+                <input id="rxPort" type="number" value="80" dir="ltr" class="mono" style="text-align:left;" />
+              </div>
+            </div>
+            <div id="rxEndpointBox" class="code-box">http://192.168.1.45:80/web/signal</div>
+            <pre id="rxXmlPreview" class="code-box"></pre>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="rxConnectBtn" type="button" class="btn btn-primary btn-sm">اتصال وقراءة الإشارة</button>
+              <button id="rxCopyBtn" type="button" class="btn btn-sm">نسخ الرابط</button>
+            </div>
+            <div id="rxFeedback" class="info-note hidden"></div>
+          </div>
+
+          <div id="otherRxConfig" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+            <div id="otherRxText" class="info-note"></div>
+            <button id="bleScanBtn" type="button" class="btn btn-primary btn-sm hidden">البحث عن جهاز Bluetooth</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Live Device Compatibility Report -->
+      <article class="card">
+        <div class="card-head">
+          <h2>فحص توافق هذا الهاتف / المتصفح</h2>
+          <span id="offlineBadge" class="badge badge-warn">جاري التجهيز</span>
+        </div>
+        <div id="compatList" class="compat-list"></div>
+      </article>
+    </section>
+  </div>
+
+  <!-- iOS Safari Install Sheet -->
+  <div id="iosModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="iosModalTitle">
+    <div class="modal-sheet">
+      <h3 id="iosModalTitle">تثبيت SatFinder Pro على iPhone / iPad</h3>
+      <ol>
+        <li>تأكد أنك فتحت الصفحة باستخدام متصفح <strong>Safari</strong>.</li>
+        <li>اضغط على أيقونة <strong>المشاركة (Share)</strong> أسفل الشاشة.</li>
+        <li>اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</li>
+        <li>اضغط <strong>«إضافة» (Add)</strong> — سيظهر التطبيق بأيقونته ويعمل بدون إنترنت!</li>
+      </ol>
+      <button id="iosModalClose" type="button" class="btn btn-primary">حسناً، فهمت</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

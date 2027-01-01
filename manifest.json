@@ -1,0 +1,28 @@
+{
+  "name": "SatFinder Pro — لاقط إشارة الأقمار",
+  "short_name": "SatFinder",
+  "description": "تطبيق توجيه الصحن وضبط إشارة الأقمار الصناعية لأجهزة الرسيفر، متوافق مع Android وiOS ويعمل بدون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": ["utilities", "tools"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
